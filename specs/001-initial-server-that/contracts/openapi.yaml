@@ -1,0 +1,167 @@
+openapi: 3.0.0
+info:
+  title: Vapi Webhook Server
+  description: Webhook server for handling Vapi custom tool calls
+  version: 1.0.0
+  contact:
+    name: Auto-Agent API
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+
+paths:
+  /webhook/vapi:
+    post:
+      summary: Handle Vapi webhook requests
+      description: Receives tool call requests from Vapi and executes corresponding functions
+      operationId: handle_vapi_webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VapiWebhookRequest'
+            examples:
+              sync_function_call:
+                summary: Sync function call
+                value:
+                  message:
+                    type: "tool-calls"
+                    toolCallList:
+                      - id: "call_123"
+                        name: "sync_dummy_function"
+                        arguments: {}
+              async_function_call:
+                summary: Async function call
+                value:
+                  message:
+                    type: "tool-calls"
+                    toolCallList:
+                      - id: "call_456"
+                        name: "async_dummy_function_1"
+                        arguments: {"param": "value"}
+      responses:
+        '200':
+          description: Function execution result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VapiWebhookResponse'
+              examples:
+                success_response:
+                  summary: Successful function execution
+                  value:
+                    results:
+                      - toolCallId: "call_123"
+                        result: "Request received, called function: sync_dummy_function"
+                error_response:
+                  summary: Function execution error
+                  value:
+                    results:
+                      - toolCallId: "call_123"
+                        error: "Function 'unknown_function' not found"
+
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns server health status
+      operationId: health_check
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: ["healthy"]
+                  timestamp:
+                    type: string
+                    format: date-time
+                example:
+                  status: "healthy"
+                  timestamp: "2025-01-17T10:30:00Z"
+
+components:
+  schemas:
+    ToolCall:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the tool call
+          example: "call_123"
+        name:
+          type: string
+          description: Name of the function to execute
+          example: "sync_dummy_function"
+        arguments:
+          type: object
+          description: Parameters to pass to the function
+          default: {}
+          example: {"param1": "value1"}
+
+    VapiMessage:
+      type: object
+      required:
+        - toolCallList
+      properties:
+        type:
+          type: string
+          description: Message type
+          default: "tool-calls"
+          example: "tool-calls"
+        toolCallList:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolCall'
+          minItems: 1
+          description: List of tool calls to execute
+
+    VapiWebhookRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          $ref: '#/components/schemas/VapiMessage'
+
+    ToolResult:
+      type: object
+      required:
+        - toolCallId
+      properties:
+        toolCallId:
+          type: string
+          description: ID matching the original ToolCall
+          example: "call_123"
+        result:
+          type: string
+          description: Success result as string
+          example: "Request received, called function: sync_dummy_function"
+          nullable: true
+        error:
+          type: string
+          description: Error message if execution failed
+          example: "Function 'unknown_function' not found"
+          nullable: true
+      oneOf:
+        - required: ["result"]
+        - required: ["error"]
+
+    VapiWebhookResponse:
+      type: object
+      required:
+        - results
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolResult'
+          description: List of function execution results
