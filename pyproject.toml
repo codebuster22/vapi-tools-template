@@ -16,7 +16,12 @@ dependencies = [
     "ngrok>=1.5.1",
     "dotenv>=0.9.9",
     "docstring-parser>=0.17.0",
+    "vapi-server-sdk>=1.7.2",
 ]
+
+[project.scripts]
+codegen = "src.cli.codegen:main"
+migrate = "src.cli.migrate:main"
 
 [project.optional-dependencies]
 dev = [

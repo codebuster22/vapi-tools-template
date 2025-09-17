@@ -1,0 +1,176 @@
+# CLI Interface Contract: Tool Code Generation and Registration
+# Defines the command-line interface contracts for uv run codegen and uv run migrate
+
+version: "1.0"
+feature: "tool-code-generation-registration"
+
+commands:
+  codegen:
+    description: "Generate Python code with CreateFunctionToolDto objects from @vapi_function decorators"
+    usage: "uv run codegen [options]"
+
+    options:
+      --output-dir:
+        type: "path"
+        default: "./generated"
+        description: "Directory to output generated code"
+        required: false
+
+      --scan-path:
+        type: "path"
+        default: "./src"
+        description: "Path to scan for @vapi_function decorators"
+        required: false
+
+      --server-url:
+        type: "url"
+        description: "Base webhook server URL for generated tools"
+        required: false
+
+      --module-name:
+        type: "string"
+        default: "generated_tools"
+        description: "Name of generated Python module"
+        required: false
+
+    outputs:
+      success:
+        exit_code: 0
+        stdout: |
+          ✅ Code generation completed
+          📁 Output directory: {output_dir}
+          🔧 Generated {count} tool definitions
+          📝 Module: {module_name}.py
+
+      failure:
+        exit_code: 1
+        stderr: |
+          ❌ Code generation failed: {error_message}
+
+    examples:
+      basic: "uv run codegen"
+      custom_output: "uv run codegen --output-dir ./tools --module-name vapi_tools"
+
+  migrate:
+    description: "Generate code and register tools with environment-specific deployment"
+    usage: "uv run migrate [mode] [options]"
+
+    modes:
+      default:
+        description: "Production mode - use external server URLs"
+
+      --dev:
+        description: "Development mode - start local server with localhost URLs"
+
+      --staging:
+        description: "Staging mode - start server with ngrok tunnel"
+
+    options:
+      --api-key:
+        type: "string"
+        description: "Vapi platform API key (overrides VAPI_API_KEY env var)"
+        required: false
+        sensitive: true
+
+      --server-url:
+        type: "url"
+        description: "External server URL (production mode only)"
+        required: false
+
+      --port:
+        type: "integer"
+        default: 8000
+        range: [1024, 65535]
+        description: "Server port for dev/staging modes"
+        required: false
+
+      --ngrok-token:
+        type: "string"
+        description: "Ngrok authentication token (staging mode, overrides env var)"
+        required: false
+        sensitive: true
+
+      --output-dir:
+        type: "path"
+        default: "./generated"
+        description: "Directory for generated code"
+        required: false
+
+      --timeout:
+        type: "integer"
+        default: 30
+        description: "Tool registration timeout in seconds"
+        required: false
+
+    outputs:
+      success:
+        exit_code: 0
+        stdout: |
+          🚀 Tool migration completed
+          🌍 Environment: {environment_mode}
+          📊 Registered {count} tools successfully
+          🔗 Server URL: {server_url}
+          📋 Tool IDs: {tool_ids}
+
+      partial_success:
+        exit_code: 0
+        stdout: |
+          ⚠️  Tool migration partially completed
+          ✅ Successful: {success_count} tools
+          ❌ Failed: {failed_count} tools
+          📋 Details: {registration_results}
+
+      failure:
+        exit_code: 1
+        stderr: |
+          ❌ Tool migration failed: {error_message}
+
+    examples:
+      development: "uv run migrate --dev"
+      staging: "uv run migrate --staging --ngrok-token $NGROK_TOKEN"
+      production: "uv run migrate --server-url https://api.example.com"
+
+environment_variables:
+  VAPI_API_KEY:
+    description: "Vapi platform API key"
+    required: true
+    sensitive: true
+
+  NGROK_AUTHTOKEN:
+    description: "Ngrok authentication token for staging mode"
+    required: false
+    sensitive: true
+
+  SERVER_URL:
+    description: "Default server URL for production mode"
+    required: false
+
+validation_rules:
+  api_key:
+    - "Must be non-empty string"
+    - "Must be valid Vapi platform token format"
+
+  server_url:
+    - "Must be valid HTTP/HTTPS URL"
+    - "Must be accessible for webhook calls"
+
+  port:
+    - "Must be integer between 1024-65535"
+    - "Must not be in use by other processes"
+
+  output_dir:
+    - "Must be writable directory"
+    - "Will be created if doesn't exist"
+
+error_scenarios:
+  configuration_errors:
+    - missing_api_key: "VAPI_API_KEY environment variable not set and --api-key not provided"
+    - invalid_url: "Server URL is not a valid HTTP/HTTPS endpoint"
+    - port_in_use: "Port {port} is already in use"
+    - permission_denied: "Cannot write to output directory {path}"
+
+  runtime_errors:
+    - api_failure: "Vapi API request failed: {status_code} - {error_message}"
+    - server_startup_failed: "Failed to start local server on port {port}"
+    - ngrok_failure: "Failed to establish ngrok tunnel: {error_message}"
+    - tool_registration_failed: "Tool '{tool_name}' registration failed: {error_message}"

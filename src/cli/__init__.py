@@ -1,0 +1,1 @@
+"""CLI module for auto-agent tool code generation and registration."""
