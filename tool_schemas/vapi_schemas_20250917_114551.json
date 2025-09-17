@@ -1,0 +1,189 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "get_weather",
+      "description": "Get current weather conditions for any city.\n\nThis function retrieves real-time weather information including\ntemperature, humidity, and conditions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City name for weather lookup (e.g., 'New York', 'London')."
+          },
+          "units": {
+            "type": "string",
+            "description": "Temperature units - 'celsius', 'fahrenheit', or 'kelvin'."
+          }
+        },
+        "required": [
+          "city"
+        ]
+      },
+      "strict": true
+    },
+    "serverUrl": "http://localhost:8000/webhook/vapi"
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_weather_advanced",
+      "description": "🌤️ WEATHER TOOL - Use when customer asks 'what's the weather', 'is it cold', 'do I need an umbrella'. Always ask for location if not provided.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "The city to check weather for."
+          },
+          "country": {
+            "type": "string",
+            "description": "Optional country code for disambiguation (ISO 3166)."
+          },
+          "include_forecast": {
+            "type": "boolean",
+            "description": "Whether to include 5-day forecast."
+          }
+        },
+        "required": [
+          "city"
+        ]
+      },
+      "strict": true
+    },
+    "serverUrl": "http://localhost:8000/webhook/vapi"
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_appointment",
+      "description": "Update an existing calendar appointment.\n\nModifies appointment details in the user's calendar. Only provided\nfields will be updated, others remain unchanged.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "🔗 FROM get_events: Use the 'organizer.email' field from previous call",
+            "format": "email"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "🔗 FROM get_events: Use the 'id' field from the specific appointment"
+          },
+          "summary": {
+            "type": "string",
+            "description": "New title or summary for the appointment."
+          },
+          "start_time": {
+            "type": "string",
+            "description": "New start time in ISO 8601 format (e.g., 2024-01-15T10:00:00Z)."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Timezone for the appointment (IANA timezone ID)."
+          }
+        },
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "strict": true
+    },
+    "serverUrl": "http://localhost:8000/webhook/vapi"
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_inventory",
+      "description": "Check product inventory levels.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "description": "Product SKU or identifier."
+          },
+          "location": {
+            "type": "string",
+            "description": "Storage location to check."
+          }
+        },
+        "required": [
+          "product_id"
+        ]
+      },
+      "strict": true
+    },
+    "serverUrl": "http://localhost:8000/webhook/vapi"
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "simple_function",
+      "description": "Function: simple_function",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "param1": {
+            "type": "string",
+            "description": "Parameter: param1"
+          },
+          "param2": {
+            "type": "integer",
+            "description": "Parameter: param2"
+          }
+        },
+        "required": [
+          "param1"
+        ]
+      },
+      "strict": true
+    },
+    "serverUrl": "http://localhost:8000/webhook/vapi"
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "process_order",
+      "description": "🛒 ORDER TOOL - IMPORTANT: Always verify customer identity before processing. Check inventory before confirming order.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Unique customer identifier from the CRM system."
+          },
+          "items": {
+            "type": "array",
+            "description": "List of items to order, each with 'product_id', 'quantity', and optional 'price'."
+          },
+          "shipping_address": {
+            "type": "object",
+            "description": "Complete shipping address with 'street', 'city', 'state', 'zip', 'country'."
+          },
+          "payment_method": {
+            "type": "string",
+            "description": "Payment type - 'credit_card', 'paypal', 'bank_transfer', or 'invoice'."
+          },
+          "priority_shipping": {
+            "type": "boolean",
+            "description": "Whether to use expedited shipping (additional charges apply)."
+          },
+          "gift_message": {
+            "type": "string",
+            "description": "Optional message to include with gift orders."
+          }
+        },
+        "required": [
+          "customer_id",
+          "items",
+          "shipping_address"
+        ]
+      },
+      "maxTokens": 1000,
+      "strict": true
+    },
+    "serverUrl": "http://localhost:8000/webhook/vapi"
+  }
+]

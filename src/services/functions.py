@@ -2,7 +2,9 @@
 
 import inspect
 import asyncio
-from typing import Dict, Callable, Any, Union
+import json
+from typing import Dict, Callable, Any, Union, List, Optional
+from .vapi_schema import get_function_schema, export_functions_schema
 
 
 class FunctionRegistry:
@@ -121,6 +123,86 @@ class FunctionRegistry:
         except Exception as e:
             # Re-raise the exception to be handled by the caller
             raise e
+
+    def list_functions(self) -> List[str]:
+        """List all registered function names.
+
+        Returns:
+            List of registered function names
+        """
+        return list(self.functions.keys())
+
+    def get_vapi_schemas(self, server_url: str) -> List[Dict[str, Any]]:
+        """Get Vapi schemas for all registered functions with @vapi_function decorator.
+
+        Args:
+            server_url: Webhook server URL (required)
+
+        Returns:
+            List of Vapi-compatible function schemas
+        """
+        schemas = []
+        for func in self.functions.values():
+            schema = get_function_schema(func, server_url)
+            if schema:
+                schemas.append(schema)
+        return schemas
+
+    def export_vapi_schemas(
+        self,
+        server_url: str,
+        output_file: Optional[str] = None,
+        output_dir: Optional[str] = None
+    ) -> tuple[List[Dict[str, Any]], str]:
+        """Export Vapi schemas for all registered functions.
+
+        Args:
+            server_url: Webhook server URL (required)
+            output_file: Optional specific file path (overrides output_dir)
+            output_dir: Optional directory for output (default: "tool_schemas")
+
+        Returns:
+            Tuple of (list of schemas, path to saved file)
+        """
+        schemas, output_path = export_functions_schema(
+            list(self.functions.values()),
+            server_url,
+            output_file,
+            output_dir
+        )
+        return schemas, str(output_path)
+
+    def get_function_info(self) -> Dict[str, Dict[str, Any]]:
+        """Get detailed information about all registered functions.
+
+        Returns:
+            Dictionary with function names as keys and info as values
+        """
+        info = {}
+        for name, func in self.functions.items():
+            func_info = {
+                "name": name,
+                "is_async": inspect.iscoroutinefunction(func),
+                "has_vapi_schema": hasattr(func, '_vapi_function'),
+                "signature": str(inspect.signature(func)),
+                "docstring": func.__doc__
+            }
+
+            # Add Vapi schema if available
+            if hasattr(func, '_vapi_function'):
+                vapi_func = func._vapi_function
+                func_info["vapi_info"] = {
+                    "name": vapi_func.name,
+                    "description": vapi_func.description,
+                    "parameter_count": len(vapi_func.parameters),
+                    "required_params": [p.name for p in vapi_func.parameters if p.required],
+                    "strict": vapi_func.strict,
+                    "async_execution": vapi_func.async_execution
+                }
+
+            info[name] = func_info
+
+        return info
 
 
 # Global function registry instance
